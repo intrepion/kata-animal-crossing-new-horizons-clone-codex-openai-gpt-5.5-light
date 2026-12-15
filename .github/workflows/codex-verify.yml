@@ -21,3 +21,10 @@ jobs:
       - run: npm run test
       - run: npm run build
       - run: node scripts/verify-arcade.mjs
+      - name: Report authored coverage (informational)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          npm ci --prefix .github/test-fixtures/harbor-coverage --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install chromium --only-shell --with-deps
+          node .github/test-fixtures/harbor-coverage/report.cjs

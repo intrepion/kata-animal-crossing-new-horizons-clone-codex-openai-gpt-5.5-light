@@ -18,7 +18,8 @@ function append(file, content) { fs.appendFileSync(path.join(stage, file), '\n' 
 function main() {
   fs.mkdirSync(stage);
   fs.mkdirSync(counters);
-  fs.writeFileSync(path.join(tmp, 'source.tar'), execFileSync('git', ['archive', 'HEAD'], { cwd: root, maxBuffer: 32 * 1024 * 1024 }));
+  const checkout = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  fs.writeFileSync(path.join(tmp, 'source.tar'), execFileSync('git', ['archive', checkout], { cwd: root, maxBuffer: 32 * 1024 * 1024 }));
   command('tar', ['-xf', path.join(tmp, 'source.tar'), '-C', stage], root);
   fs.symlinkSync(fs.realpathSync(path.join(root, 'node_modules')), path.join(stage, 'node_modules'), 'junction');
   const runtime = fs.readdirSync(path.join(stage, 'src')).filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts')).map(f => 'src/' + f).sort();
@@ -71,11 +72,12 @@ test.afterEach(async ({page}, info) => {
   } finally { process.chdir(root); }
   command(process.execPath, [require.resolve(path.join(root, 'node_modules/@playwright/test/cli.js')), 'test', 'core-play-smoke.spec.ts', '--workers', '1', '--reporter', 'line'], stage, env);
   const files = fs.readdirSync(counters);
-  assert.equal(files.filter(f => f.startsWith('browser-')).length, 3, 'Expected all three browser reports');
+  assert.equal(files.filter(f => f.startsWith('browser-')).length, 9, 'Expected all nine browser reports');
   assert.equal(files.filter(f => f.startsWith('unit-')).length, 2, 'Expected both unit reports');
+  assert.ok(files.includes('checkpoint-flower-box.json'), 'Expected coverage from before the flower-box reload');
   for (const f of files) map.merge(JSON.parse(fs.readFileSync(path.join(counters, f), 'utf8')));
   assert.deepEqual(map.files().sort(), scope);
   const { lines, branches } = map.getCoverageSummary().data;
-  console.log(JSON.stringify({ scope, lines, branches }, null, 2));
+  console.log(JSON.stringify({ checkout, scope, lines, branches }, null, 2));
 }
 try { main(); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

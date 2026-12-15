@@ -37,3 +37,22 @@ it("rejects unavailable recipes and preserves the pocket", () => {
   expect(removeItem(island, "branches", itemCount(island, "branches"))).toBe(true);
   expect(craftItem(island, "net")).toBe(false);
 });
+
+it("starts a missing legacy craft counter at zero and preserves unrelated progress", () => {
+  const saved = serializeIslandState(createIslandState());
+  delete saved.taskProgress.craftTools;
+  saved.taskProgress.meetNeighbors = 2;
+  const restored = hydrateIslandState(saved);
+  expect(craftItem(restored, "rod")).toBe(true);
+  expect(restored.taskProgress.craftTools).toBe(1);
+  expect(restored.taskProgress.meetNeighbors).toBe(2);
+  expect(itemCount(restored, "rod")).toBe(1);
+});
+
+it("shows the evening wrap-up when a restored save has no pending tasks", () => {
+  const saved = serializeIslandState(createIslandState());
+  saved.taskProgress = {
+    meetNeighbors: 3, craftTools: 2, firstDonation: 1, decorateIsland: 1, repayLoan: 1200,
+  };
+  expect(currentTask(hydrateIslandState(saved))).toBe("Enjoy the evening wrap-up");
+});
