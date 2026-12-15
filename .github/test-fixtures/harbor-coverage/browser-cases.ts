@@ -52,12 +52,13 @@ test("gives clear feedback when an empty pocket has nothing to donate or sell", 
 });
 
 test("gathers, retries a mistimed catch, and keeps donated catches and payments distinct", async ({ page }) => {
+  test.setTimeout(65_000); // Software WebGL can take longer to advance four simulated seconds in CI.
   await page.goto("/");
   const snapshot = () => page.evaluate(() => window.harborSproutTest!.snapshot());
   await page.evaluate(() => window.harborSproutTest!.goTo("Shells"));
   await page.keyboard.press("e");
   await expect(page.getByText("Gathered Shells.")).toBeVisible();
-  await expect(page.locator("#notice")).not.toHaveClass(/is-loud/, { timeout: 15_000 });
+  await expect(page.locator("#notice")).not.toHaveClass(/is-loud/, { timeout: 45_000 });
   await page.locator("#mute-toggle").click();
   await expect(page.locator("#mute-toggle")).toHaveText("Audio: off");
   await page.locator("#mute-toggle").click();
